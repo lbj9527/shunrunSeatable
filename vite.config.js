@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import path, { resolve } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import fs from 'fs';
 import process from 'process';
 import eslint from 'vite-plugin-eslint';
@@ -28,7 +28,7 @@ const loadLocalSettings = async () => {
     return null;
   }
   try {
-    const configModule = await import(`${settingPath}?t=${Date.now()}`);
+    const configModule = await import(`${pathToFileURL(settingPath).href}?t=${Date.now()}`);
     return Object.values(configModule)[0];
   } catch (e) {
     console.log(`${getTimestamp()} ${VITE_BADGE} Load local settings file failed.`);

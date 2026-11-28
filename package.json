@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "clean": "rm -rf page-zip && mkdir page-zip",
+    "clean": "node -e \"require('fs').rmSync('page-zip',{recursive:true,force:true});require('fs').mkdirSync('page-zip',{recursive:true})\"",
     "build-page": "npm run clean && npm run build && node scripts/build-page.js"
   },
   "repository": {
