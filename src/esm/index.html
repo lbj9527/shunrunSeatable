@@ -1,62 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Order Calculator</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单生产看板</title>
 </head>
 <body>
-    <div class="loading-overlay" id="loadingOverlay">
-        <div class="spinner"></div>
-    </div>
-    <div class="error-overlay" id="errorOverlay">
-        <div class="error-modal">
-            <div class="error-icon">⚠️</div>
-            <div class="error-title" id="errorTitle">Loading Failed</div>
-            <div class="error-message" id="errorMessage">Load Products failed. Please check your connection and try again.</div>
-            <div class="error-buttons">
-                <button class="error-btn primary" onclick="retryLoading()">Retry</button>
-                <button class="error-btn secondary" onclick="closeError()">Close</button>
-            </div>
-        </div>
-    </div>
-    <div class="success-overlay" id="successOverlay">
-        <div class="success-content">
-            <div class="success-icon-wrapper">
-                <div class="success-icon">
-                    <div class="success-checkmark">
-                        <svg viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
-                            <path class="checkmark-path" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M14 27l8 8 16-16"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-            <div class="success-message">Your order has been submitted!</div>
-            <button class="success-btn" onclick="orderAgain()">Order again</button>
-        </div>
-    </div>
-    <div class="empty-order-toast" id="emptyOrderToast">Please select products first!</div>
-    <div class="container" id="mainContainer">
-        <h1>🛍️ Product Order Calculator</h1>
-        <p class="subtitle">Select products and quantities to calculate your total</p>
+<main>
+<header>
+<div><div class="source">订单管理 / 生产概览</div><h1>订单生产看板</h1><small id="stamp">只读看板</small></div>
+<button class="primary" id="refresh" disabled>刷新数据</button>
+</header>
+<section class="stats" id="stats" aria-label="当前筛选结果的数量汇总"></section>
+<section class="panel" aria-labelledby="detail">
+<div class="section-head"><h2 id="detail">订单明细</h2>
+<div class="tools">
+<label>订单状态 <select id="status" disabled><option value="">全部状态</option></select></label>
+<label>类别 <select id="categoryFilter" disabled>
+<option value="">全部类别</option>
+<option>水龙头/管子</option>
+<option>水龙头/盖子</option>
+<option>水龙头/开关</option>
+<option>水龙头/螺帽</option>
+<option>水龙头/拉杆</option>
+<option>水龙头/软六</option>
+<option>水龙头/其他</option>
+</select></label>
 
-        <div class="product-section">
-            <div class="product-grid" id="productGrid"></div>
-        </div>
+<div class="date-tools" role="group" aria-labelledby="orderDateLabel">
+<span id="orderDateLabel">下单日期</span>
+<span class="date-picker" title="选择下单日期">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+<input id="orderDate" type="date" aria-label="选择下单日期" disabled>
+</span>
+<output id="chosenDate" for="orderDate" aria-live="polite"></output>
+<button id="clearDate" type="button" aria-label="清除下单日期筛选" title="清除下单日期筛选" hidden>×</button>
+</div>
+<label>订单搜索 <input id="search" type="search" aria-label="按订单号或产品名称搜索" placeholder="输入订单号或产品名称" disabled></label>
+<button id="columnButton" type="button" aria-label="显示设置：月份与列" title="显示设置：月份与列" aria-haspopup="dialog" aria-controls="columnDialog">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+</div></div>
 
-        <div class="order-summary">
-            <div class="summary-title">Order summary</div>
-            <div id="orderItems"></div>
-            <div class="total-section">
-                <span class="total-label">Total:</span>
-                <span class="total-amount" id="totalAmount"></span>
-            </div>
-            <div class="order-actions">
-                <button class="btn secondary" onclick="clearOrder()">Clear order</button>
-                <button class="btn primary" onclick="submitOrder()">Submit order</button>
-            </div>
-        </div>
-    </div>
-    <script type="module" src="./index.js"></script>
+<div class="scroll"><table id="orders" aria-label="按下单日期倒序分组的订单生产明细"><thead><tr id="head"></tr></thead></table></div>
+<div id="notice" role="status">正在连接 SeaTable…</div>
+<footer><span id="count">等待加载</span><div class="pages"><button id="prev" disabled>上一页</button><span id="page">—</span><button id="next" disabled>下一页</button></div></footer>
+</section>
+</main>
+<dialog id="columnDialog" aria-labelledby="columnTitle" aria-describedby="columnHint">
+<h2 id="columnTitle">显示设置</h2>
+<p>调整订单的时间范围和显示列。</p>
+<div class="month-setting">
+<label for="months">最近 N 个月 <input id="months" type="text" inputmode="numeric" pattern="[0-9]+" value="0" aria-describedby="monthHelp monthError" disabled></label>
+<small id="monthHelp">按下单日期筛选。请输入非负整数，0 表示全部。</small>
+<p id="monthError" role="status" hidden></p>
+</div>
+<h3 id="columnsTitle">显示列</h3>
+<p id="columnHint">列设置在此浏览器中自动保存，必显列不可隐藏。</p>
+<div id="columnOptions"></div>
+<form method="dialog" class="dialog-actions"><button class="primary">完成</button></form>
+</dialog>
+<script type="module" src="./index.js"></script>
 </body>
 </html>

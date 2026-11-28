@@ -1,9 +1,9 @@
 {
-  "name": "seatable-html-page-template-simple-form",
+  "name": "seatable-order-production-dashboard",
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Select products and quantities to calculate your total.",
+  "description": "SeaTable 订单管理表的只读生产看板：汇总统计、筛选、明细与生产预估。",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,17 +11,10 @@
     "clean": "node -e \"require('fs').rmSync('page-zip',{recursive:true,force:true});require('fs').mkdirSync('page-zip',{recursive:true})\"",
     "build-page": "npm run clean && npm run build && node scripts/build-page.js"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/seatable/seatable-html-page-template-simple-form"
-  },
-  "bugs": {
-    "url": "https://github.com/seatable/seatable-html-page-template-simple-form/issues"
-  },
   "keywords": [
     "HTML page",
-    "template",
-    "simple form"
+    "dashboard",
+    "order production"
   ],
   "author": "SeaTable",
   "browserslist": {

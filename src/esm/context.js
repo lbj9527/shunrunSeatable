@@ -1,6 +1,10 @@
 import { HTMLPageSDK } from 'seatable-html-page-sdk';
-import { TABLE_NAME_MAP } from './constants';
+import { TABLE_NAME, ROW_FETCH_LIMIT } from './constants';
 
+/**
+ * 封装 SeaTable HTML Page SDK，负责初始化与数据读取。
+ * 生产环境无需传参；本地开发时 options 由 window.__HTML_PAGE_DEV_CONFIG__ 注入。
+ */
 export default class Context {
   constructor() {
     this.sdk = null;
@@ -11,51 +15,33 @@ export default class Context {
     await this.sdk.init();
   }
 
-  async loadProducts() {
-    try {
+  /**
+   * 分页读取整表，返回原始行与字段元数据。
+   * @param {(loaded:number)=>void} [onProgress] 每读取一页后的回调
+   */
+  async loadAllRows(onProgress) {
+    const rows = [];
+    let metadata = [];
+    let start = 0;
+
+    while (true) {
       const res = await this.sdk.listRows({
-        tableName: TABLE_NAME_MAP.PRODUCTS
-      });
-      return {
-        success: true,
-        columns: res.data?.metadata || [],
-        rows: res.data?.results || [],
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error,
-      };
-    }
-  }
-
-  async submitOrder(orderItemsData) {
-    try {
-      // Add order items
-      const itemsRes = await this.sdk.batchAddRows({
-        tableName: TABLE_NAME_MAP.ORDER_ITEMS,
-        rowsData: orderItemsData,
+        tableName: TABLE_NAME,
+        start,
+        limit: ROW_FETCH_LIMIT,
       });
 
-      const rows = itemsRes?.data?.rows;
-      const orderItemsIds = Array.isArray(rows)
-        ? rows.map(row => row._id).filter(Boolean)
-        : [];
+      const meta = res?.data?.metadata;
+      const results = res?.data?.results;
+      if (!Array.isArray(results)) throw new Error('response');
+      if (!metadata.length && Array.isArray(meta)) metadata = meta;
+      if (!results.length) break;
 
-      if (orderItemsIds.length > 0) {
-        // Add order
-        await this.sdk.addRow({
-          tableName: TABLE_NAME_MAP.ORDERS,
-          rowData: {
-            OrderItems: orderItemsIds,
-          },
-        });
-        return { success: true };
-      }
-
-      return { success: false };
-    } catch (error) {
-      return { success: false, error };
+      rows.push(...results);
+      start += results.length;
+      if (onProgress) onProgress(start);
     }
+
+    return { metadata, rows };
   }
 }

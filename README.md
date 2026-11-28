@@ -1,50 +1,48 @@
-# SeaTable HTML page template for building forms
+# 订单生产看板 (SeaTable HTML page)
 
-SeaTable HTML page enable you to upload a custom HTML file and display as a page in SeaTable app.
+在 SeaTable 通用应用中嵌入的自定义 HTML 页面，以只读看板形式展示「订单管理」表的订单生产进度：数量汇总卡片、状态/类别/日期/关键词筛选、按下单日期分组的明细表、生产预估与分页，并每 30 秒自动刷新。
 
-This repository serves as an example of how to create an HTML page featuring a complex form. Traditional forms created through web interfaces are limited in their ability to incorporate complex logic. By building a form from the ground up using HTML and JavaScript, you can achieve greater flexibility.
+原经典模式（单文件）版本已重构为 ESM 模块化版本，代码位于 `src/esm`。
 
-This example shows a form that let users select products and quantities and calculate a total price before submit.
+## Required table
 
-## Required tables
+### 订单管理
 
-### Products
+必需字段：
 
-Table name: Products
+| Name       | Type          | Description                                  |
+| ---------- | ------------- | -------------------------------------------- |
+| 订单       | text          | 订单号（参与搜索）                            |
+| 类别       | single-select | 产品类别，如 `水龙头/管子`                    |
+| 订单状态   | single-select | 取值需包含 `已完成` / `未完成`               |
+| 产品名称   | text          | 产品名称                                      |
+| 颜色       | text          | 颜色                                          |
+| 材质       | text          | 材质                                          |
+| 数量       | number        | 计划数量                                      |
+| 昨日产量   | number        | 昨日产量                                      |
+| 已打数量   | number        | 已打数量                                      |
+| 未打数量   | number        | 未打数量（当前不展示，但需存在）              |
+| 报工入库   | link          | 关联报工记录；为空时已打数量按 0 计           |
+| 下单日期   | date          | 用于分组、排序与时间筛选                      |
 
-Required fields:
+可选字段（仅影响「生产预估」列，缺失时显示无法估算）：
 
-| Name         | Type   | Description        |
-| ------------ | ------ | ------------------ |
-| Product_name | text   | product name       |
-| Unit_price   | number | product unit price |
+| Name       | Type   | Description                    |
+| ---------- | ------ | ------------------------------ |
+| 交货期     | date   | 生产截止日期                   |
+| 每小时产量 | number | 单机每小时产量，用于估算工时   |
 
-### OrderItems
-
-Table name: OrderItems
-
-Required fields:
-
-| Name     | Type   | Description             |
-| -------- | ------ | ----------------------- |
-| Product  | link   | link to Products        |
-| Quantity | number | the quantity of product |
-
-### Orders
-
-Table name: Orders
-
-Required fields:
-
-| Name       | Type | Description        |
-| ---------- | ---- | ------------------ |
-| OrderItems | link | link to OrderItems |
+字段名需与上表完全一致，否则页面会提示「部分展示字段不可用」。
 
 ## Development
 
 1. Install dependencies
 
-2. Add `/src/setting.js` (optional)
+```bash
+npm install
+```
+
+2. Add `/src/setting.js` (optional)。参考 `src/setting.template.js`：
 
 ```js
 export default {
@@ -73,4 +71,4 @@ npm run dev
 npm run build-page
 ```
 
-3. The page is built in `page-zip` directory
+3. The page is built in `page-zip` directory，上传该 zip 到通用应用的 HTML 页面即可。

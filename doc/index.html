@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单生产看板</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#212259;font:14px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1500px;margin:auto;padding:32px clamp(16px,4vw,56px)}
+header,.section-head,.tools,footer,.pages{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.section-head{justify-content:space-between}
+header{border-bottom:1px solid #eee;padding-bottom:22px}
+h1{font-size:clamp(24px,3vw,34px);margin:3px 0;letter-spacing:.02em}
+h2{font-size:18px;margin:0}
+.source,small,.muted{color:#666}
+.source{font-size:12px}
+button,input,select{font:inherit;border:1px solid #eee;border-radius:6px;background:#fff;color:#212259;padding:8px 12px}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:#ed7109;color:white;border-color:#ed7109}
+:focus-visible{outline:2px solid #1191eb;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+.stat,.panel{border:1px solid #eee;border-radius:9px;background:white}
+.stat{padding:16px 20px;color:#555;min-width:0}
+.stat-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.stat-name{font-size:14px;font-weight:600}
+.stat-period{margin-left:6px;color:#666;font-size:12px;font-weight:400;white-space:nowrap}
+.stat-count{margin-left:auto;font-size:12px;color:#555;font-variant-numeric:tabular-nums}
+.stat strong{margin:8px 0 2px}
+.stat-caption{font-size:12px;color:#666}
+.stat strong{display:block;color:#212259;font-size:clamp(20px,2.75vw,30px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.3}
+.section-head,footer{padding:16px 20px}
+.tools{gap:8px}
+#columnButton{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;align-self:flex-end}
+#columnButton:hover{background:#f9f9f9}
+.date-tools{display:inline-flex;align-items:center;gap:6px;color:#555;font-size:13px}
+.date-picker{display:inline-grid;place-items:center;position:relative;width:36px;height:36px;border:1px solid #eee;border-radius:6px;color:#212259;overflow:hidden}
+.date-picker:hover{background:#f9f9f9}
+.date-picker:focus-within{outline:2px solid #1191eb;outline-offset:2px}
+.date-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.date-picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer}
+#chosenDate{font-variant-numeric:tabular-nums;white-space:nowrap}
+#clearDate{padding:0;width:28px;height:28px;font-size:16px;line-height:1}
+#columnDialog{width:min(360px,calc(100% - 32px));border:1px solid #eee;border-radius:9px;padding:20px;color:#212259}
+#columnDialog::backdrop{background:rgba(25,28,40,.3)}
+#columnDialog p{margin:4px 0 14px;color:#666}
+.column-option{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eee;color:#333}
+.column-option input{width:16px;height:16px;margin:0;accent-color:#ed7109}
+.column-option small{margin-left:auto}
+.dialog-actions{display:flex;justify-content:flex-end;margin-top:14px}
+.tools label{color:#555;font-size:13px}
+input{max-width:100%;width:180px}
+.month-setting{margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid #eee}
+.month-setting label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#monthHelp{display:block;margin-top:5px}
+#columnDialog #monthError{margin:6px 0 0;color:#963e15}
+#columnsTitle{margin:0;font-size:15px}
+#months{width:76px}
+#months[aria-invalid="true"]{border-color:#ec4c47}
+#monthError{flex-basis:100%;margin:0;color:#963e15;font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:840px}
+th,td{text-align:left;padding:12px 16px;border-top:1px solid #eee;vertical-align:middle}
+th{font-size:13px;color:#555;background:white;white-space:nowrap}
+td{color:#333;max-width:300px;overflow-wrap:anywhere}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#f9f9f9}
+.date-group th{background:#f7f8fa;color:#212259;padding:9px 16px;font-weight:600}
+.badge{display:inline-block;border-radius:5px;background:#f4f5f6;color:#555;padding:2px 8px}
+.badge.pending{background:#bc3936;color:#fff}
+.badge.completed{background:#237749;color:#fff}
+.forecast{min-width:145px}
+.forecast small{display:block;margin-top:3px;line-height:1.4}
+.badge.on-track{background:#edf6f0;color:#246243}
+.badge.behind{background:#fff0ec;color:#963e25}
+footer{border-top:1px solid #eee;color:#666;font-size:13px}
+#notice{text-align:center;padding:28px 15px;color:#666;border-top:1px solid #eee}
+#notice.error{color:#963e15}
+@media(max-width:760px){main{padding-top:18px}.stats{grid-template-columns:repeat(4,minmax(155px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px}.stat{padding:12px}.section-head{align-items:flex-start;flex-direction:column}.tools{align-items:stretch}.tools label{display:flex;flex-direction:column;gap:3px}input{width:150px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="source">订单管理 / 生产概览</div><h1>订单生产看板</h1><small id="stamp">只读看板</small></div>
+<button class="primary" id="refresh" disabled>刷新数据</button>
+</header>
+<section class="stats" id="stats" aria-label="当前筛选结果的数量汇总"></section>
+<section class="panel" aria-labelledby="detail">
+<div class="section-head"><h2 id="detail">订单明细</h2>
+<div class="tools">
+<label>订单状态 <select id="status" disabled><option value="">全部状态</option></select></label>
+<label>类别 <select id="categoryFilter" disabled>
+<option value="">全部类别</option>
+<option>水龙头/管子</option>
+<option>水龙头/盖子</option>
+<option>水龙头/开关</option>
+<option>水龙头/螺帽</option>
+<option>水龙头/拉杆</option>
+<option>水龙头/软六</option>
+<option>水龙头/其他</option>
+</select></label>
+
+<div class="date-tools" role="group" aria-labelledby="orderDateLabel">
+<span id="orderDateLabel">下单日期</span>
+<span class="date-picker" title="选择下单日期">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+<input id="orderDate" type="date" aria-label="选择下单日期" disabled>
+</span>
+<output id="chosenDate" for="orderDate" aria-live="polite"></output>
+<button id="clearDate" type="button" aria-label="清除下单日期筛选" title="清除下单日期筛选" hidden>×</button>
+</div>
+<label>订单搜索 <input id="search" type="search" aria-label="按订单号或产品名称搜索" placeholder="输入订单号或产品名称" disabled></label>
+<button id="columnButton" type="button" aria-label="显示设置：月份与列" title="显示设置：月份与列" aria-haspopup="dialog" aria-controls="columnDialog">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+</div></div>
+
+<div class="scroll"><table id="orders" aria-label="按下单日期倒序分组的订单生产明细"><thead><tr id="head"></tr></thead></table></div>
+<div id="notice" role="status">正在连接 SeaTable…</div>
+<footer><span id="count">等待加载</span><div class="pages"><button id="prev" disabled>上一页</button><span id="page">—</span><button id="next" disabled>下一页</button></div></footer>
+</section>
+</main>
+<dialog id="columnDialog" aria-labelledby="columnTitle" aria-describedby="columnHint">
+<h2 id="columnTitle">显示设置</h2>
+<p>调整订单的时间范围和显示列。</p>
+<div class="month-setting">
+<label for="months">最近 N 个月 <input id="months" type="text" inputmode="numeric" pattern="[0-9]+" value="0" aria-describedby="monthHelp monthError" disabled></label>
+<small id="monthHelp">按下单日期筛选。请输入非负整数，0 表示全部。</small>
+<p id="monthError" role="status" hidden></p>
+</div>
+<h3 id="columnsTitle">显示列</h3>
+<p id="columnHint">列设置在此浏览器中自动保存，必显列不可隐藏。</p>
+<div id="columnOptions"></div>
+<form method="dialog" class="dialog-actions"><button class="primary">完成</button></form>
+</dialog>
+<script src="https://unpkg.com/seatable-html-page-sdk@1.0-latest/dist/index.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fields=['订单状态','产品名称','颜色','材质','数量','昨日产量','已打数量','未打数量'];
+const format=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6});
+let sdk=null,ready=false,rows=[],page=1;
+const size=25;
+function node(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+const cardSpecs=[
+ {title:'订单数量',types:[]},
+ ...['管子','盖子','开关','螺帽','拉杆','软六'].map(name=>({
+  title:name+'数量',types:['水龙头/'+name]
+ })),
+ {title:'其他数量',types:['水龙头/其他','洁具']}
+];
+const cards=cardSpecs.map(({title,types})=>{
+ const box=node('div','','stat'),head=node('div','','stat-head');
+ const name=node('span',title,'stat-name');
+ if(!types.length){
+  const period=node('small','','stat-period');
+  period.id='orderStatPeriod';
+  period.hidden=true;
+  name.append(period);
+ }
+ head.append(name);
+ const count=types.length?node('span','订单 —','stat-count'):null;
+ if(count){
+  count.title='已完成订单个数 / 订单总个数';
+  head.append(count);
+ }
+ const value=node('strong','—');
+ const caption=types.length?'已完成订单数量合计 / 数量合计':'已完成订单数 / 订单总数';
+ box.append(head,value,node('div',caption,'stat-caption'));
+ if(types.length)box.title='统计类别：'+types.join('、');
+ $('stats').append(box);
+ return {types,count,value};
+});
+let fitFrame=0;
+function scheduleStatFit(){
+ if(fitFrame)return;
+ fitFrame=requestAnimationFrame(()=>{
+  fitFrame=0;
+  const range=document.createRange();
+  for(const {value} of cards){
+   // 先恢复默认字号，数据变短或卡片变宽时也能自动放大。
+   value.style.removeProperty('font-size');
+   const available=value.getBoundingClientRect().width;
+   if(available<=0)continue;
+   range.selectNodeContents(value);
+   const natural=range.getBoundingClientRect().width;
+   if(natural<=available)continue;
+   const base=parseFloat(getComputedStyle(value).fontSize);
+   let low=0,high=base;
+   for(let i=0;i<10;i++){
+    const mid=(low+high)/2;
+    value.style.fontSize=mid+'px';
+    if(range.getBoundingClientRect().width<=available)low=mid;
+    else high=mid;
+   }
+   value.style.fontSize=low+'px';
+  }
+ });
+}
+const statWidths=new WeakMap();
+const statObserver=new ResizeObserver(entries=>{
+ for(const entry of entries){
+  const width=entry.contentRect.width;
+  if(statWidths.get(entry.target)===width)continue;
+  statWidths.set(entry.target,width);
+  scheduleStatFit();
+ }
+});
+for(const {value} of cards)statObserver.observe(value);
+window.addEventListener('resize',scheduleStatFit);
+if(document.fonts)document.fonts.ready.then(scheduleStatFit);
+function renderStats(filtered){
+ const sums=cards.map(()=>({orders:0,done:0,quantity:0,doneQuantity:0}));
+ for(const {category,cells} of filtered){
+  const types=category.split('、').map(t=>t.trim());
+  const completed=cells[0].trim()==='已完成';
+  const quantity=cells[4]??0;
+  cards.forEach((card,i)=>{
+   if(card.types.length&&!card.types.some(t=>types.includes(t)))return;
+   const sum=sums[i];
+   sum.orders++;
+   sum.quantity+=quantity;
+   if(completed){sum.done++;sum.doneQuantity+=quantity}
+  });
+ }
+ const pair=(a,b)=>format.format(a)+' / '+format.format(b);
+ cards.forEach(({count,value},i)=>{
+  const sum=sums[i],orders=pair(sum.done,sum.orders);
+  if(count)count.textContent='订单 '+orders;
+  value.textContent=count?pair(sum.doneQuantity,sum.quantity):orders;
+ });
+ scheduleStatFit();
+}
+function clearStats(){
+ for(const {count,value} of cards){
+  value.textContent='—';
+  if(count)count.textContent='订单 —';
+ }
+ scheduleStatFit();
+}
+$('head').append(node('th','订单号'),node('th','类型'));
+fields.forEach((f,i)=>{
+ if(i!==2&&i!==3&&i!==6)$('head').append(node('th',f==='数量'?'已打数量/计划数量':f,i>3?'num':''));
+});
+const forecastHeader=node('th','生产预估');
+forecastHeader.title='按两班倒估算：每班 12 小时，产量按 11 小时折算；截止到交货日当天 00:00。';
+$('head').append(forecastHeader);
+const columnNames=Array.from($('head').cells,th=>th.textContent);
+const requiredColumns=new Set(['订单号','产品名称','已打数量/计划数量']);
+const columnStorageKey='seatable:订单生产看板:显示列:v1:'+location.pathname;
+const hiddenColumns=new Set();
+try{
+ const saved=JSON.parse(localStorage.getItem(columnStorageKey)||'[]');
+ if(Array.isArray(saved))for(const name of saved){
+  if(columnNames.includes(name)&&!requiredColumns.has(name))hiddenColumns.add(name);
+ }
+}catch{
+ $('columnHint').textContent='未能读取之前的设置，已显示全部列。必显列不可隐藏。';
+}
+function saveColumns(){
+ try{
+  localStorage.setItem(columnStorageKey,JSON.stringify([...hiddenColumns]));
+  $('columnHint').textContent='设置已保存，必显列不可隐藏。';
+ }catch{
+  $('columnHint').textContent='当前浏览器无法保存设置，本次选择仅在刷新前有效。';
+ }
+}
+function applyColumnSettings(){
+ const visibleCount=columnNames.length-hiddenColumns.size;
+ Array.from($('head').cells).forEach((th,i)=>{th.hidden=hiddenColumns.has(columnNames[i])});
+ for(const group of $('orders').tBodies){
+  for(const row of group.rows){
+   if(row.classList.contains('date-group'))row.cells[0].colSpan=visibleCount;
+   else Array.from(row.cells).forEach((td,i)=>{td.hidden=hiddenColumns.has(columnNames[i])});
+  }
+ }
+}
+for(const name of columnNames){
+ const label=document.createElement('label');
+ label.className='column-option';
+ const check=document.createElement('input');
+ check.type='checkbox';
+ check.checked=!hiddenColumns.has(name);
+ check.disabled=requiredColumns.has(name);
+ check.addEventListener('change',()=>{
+  if(requiredColumns.has(name)){check.checked=true;return}
+  if(check.checked)hiddenColumns.delete(name);else hiddenColumns.add(name);
+  applyColumnSettings();
+  saveColumns();
+ });
+ label.append(check,node('span',name));
+ if(check.disabled)label.append(node('small','必显'));
+ $('columnOptions').append(label);
+}
+applyColumnSettings();
+$('columnButton').onclick=()=>$('columnDialog').showModal();
+function getColumnValue(row,metadata,columnName){
+ const col=metadata.find(c=>c.name===columnName);
+ return col?row[col.key]:undefined;
+}
+function text(value,col){
+ if(value==null)return '';
+ if(Array.isArray(value))return value.map(v=>text(v,col)).filter(Boolean).join('、');
+ if(typeof value==='object')return text(value.display_value??value.name??value.value??'',col);
+ if(col.type==='single-select')return col.data?.options?.find(o=>o.id===value)?.name??String(value);
+ return String(value);
+}
+function numberValue(v){
+ if(Array.isArray(v)){
+  const values=v.map(numberValue).filter(x=>x!==null);
+  return values.length?values.reduce((a,b)=>a+b,0):null;
+ }
+ if(v&&typeof v==='object')return numberValue(v.value??v.display_value);
+ if(typeof v!=='number'&&typeof v!=='string')return null;
+ const s=String(v).trim().replace(/,/g,'');return s&&Number.isFinite(Number(s))?Number(s):null;
+}
+function reportedQuantity(raw){
+ if(Array.isArray(raw)){
+  if(!raw.length)return null;
+  let total=0;
+  for(const item of raw){
+   const n=reportedQuantity(item);
+   if(n===null)return null;
+   total+=n;
+  }
+  return Number.isFinite(total)?total:null;
+ }
+ if(raw&&typeof raw==='object')return reportedQuantity(raw.value??raw.display_value);
+ if(typeof raw==='number')return Number.isFinite(raw)&&raw>=0?raw:null;
+ if(typeof raw!=='string')return null;
+ const s=raw.trim();
+ if(!/^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s))return null;
+ const n=Number(s.replace(/,/g,''));
+ return Number.isFinite(n)?n:null;
+}
+function productionDeadline(raw){
+ // 取交货期的日历日期，以看板本地时间的零点为截止点。
+ const match=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/.exec(String(raw??'').trim());
+ if(!match)return null;
+ const [year,month,day]=match.slice(1).map(Number);
+ const date=new Date(year,month-1,day,0,0,0,0);
+ return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day
+  ?date.getTime():null;
+}
+function hourlyValue(raw){
+ // 关联公式可能返回单值数组；多个产量值不能擅自相加。
+ if(Array.isArray(raw))return raw.length===1?hourlyValue(raw[0]):null;
+ if(raw&&typeof raw==='object')return hourlyValue(raw.value??raw.display_value);
+ return numberValue(raw);
+}
+function formatMinutes(minutes){
+ if(minutes<1)return '不足 1 分钟';
+ const h=Math.floor(minutes/60),m=Math.floor(minutes%60);
+ return (h?h+' 小时':'')+(h&&m?' ':'')+(m?m+' 分钟':'');
+}
+function forecastCell(cells,deadline,hourly,now){
+ const td=node('td','','forecast');
+ function show(label,detail,style=''){
+  td.append(node('span',label,'badge '+style));
+  if(detail)td.append(node('small',detail));
+  return td;
+ }
+ const plan=cells[4],made=cells[6];
+ if(made===null)return show('无法估算','请核对已打数量');
+ if(cells[0].trim()==='已完成'||(plan!==null&&plan>=0&&made>=plan)){
+  return show('已完成','','on-track');
+ }
+ if(plan===null||plan<0)return show('无法估算','请核对计划数量');
+ 
+ if(deadline===null)return show('无法估算','请核对交货期');
+ const cutoff=new Date(deadline).toLocaleDateString('zh-CN')+' 00:00';
+ td.title='生产截止：'+cutoff+'（本地时间）';
+ if(now>=deadline)return show('严重超时','已到生产截止时间','behind');
+ if(hourly===null||hourly<=0)return show('无法估算','需有唯一且大于 0 的每小时产量');
+ const perShift=hourly*11;
+ const neededHours=(plan-made)/perShift*12;
+ const balanceMinutes=((deadline-now)/3600000-neededHours)*60;
+ td.title+='；单班预计 '+format.format(perShift)+' 件，剩余 '+format.format(plan-made)+' 件。按班内平均产量估算，不含排队时间。';
+ if(balanceMinutes===0)return show('预计来得及','刚好到截止时间','on-track');
+ return balanceMinutes>0
+  ?show('预计来得及','富余 '+formatMinutes(balanceMinutes),'on-track')
+  :show('预计来不及','延期'+formatMinutes(-balanceMinutes),'behind');
+}
+function clearGroups(){
+ const table=$('orders');
+ while(table.tBodies.length)table.tBodies[0].remove();
+}
+const dayFormat=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'});
+const monthStorageKey=columnStorageKey+':months';
+let monthCount=0;
+function validMonthInput(raw){
+ return /^[0-9]+$/.test(raw)&&Number.isSafeInteger(Number(raw));
+}
+try{
+ const saved=localStorage.getItem(monthStorageKey);
+ if(saved!==null&&validMonthInput(saved)){
+  monthCount=Number(saved);
+  $('months').value=String(monthCount);
+ }
+ $('monthHelp').textContent='按下单日期筛选。请输入非负整数，0 表示全部。有效设置会在此浏览器中自动保存。';
+}catch{
+ $('monthHelp').textContent='无法读取上次的时间范围，默认显示全部。请输入非负整数，0 表示全部。';
+}
+function monthStart(today,n){
+ // 极大的月份数覆盖所有有效日期，避免日期运算溢出。
+ if(n>4000000)return -Infinity;
+ const start=new Date(today);
+ const day=start.getDate();
+ start.setHours(0,0,0,0);
+ start.setDate(1);
+ start.setMonth(start.getMonth()-n);
+ if(!Number.isFinite(start.getTime()))return -Infinity;
+ const lastDay=new Date(start);
+ lastDay.setMonth(lastDay.getMonth()+1,0);
+ start.setDate(Math.min(day,lastDay.getDate()));
+ return start.getTime();
+}
+const orderDate=$('orderDate');
+function updateOrderStatPeriod(){
+ const period=$('orderStatPeriod');
+ const day=orderDate.value;
+ period.textContent=day?day.split('-').slice(1).join('/'):
+  monthCount>0?'最近'+monthCount+'个月':'';
+ period.hidden=!period.textContent;
+}
+updateOrderStatPeriod();
+function applyOrderDate(){
+ $('chosenDate').textContent=orderDate.value;
+ $('clearDate').hidden=!orderDate.value;
+ page=1;
+ render();
+}
+function openCalendar(event){
+ if(typeof orderDate.showPicker!=='function')return;
+ try{
+  orderDate.showPicker();
+  event.preventDefault();
+ }catch{
+  // 内嵌页面可能限制 showPicker；保留原生日期控件的默认操作。
+ }
+}
+orderDate.onclick=openCalendar;
+orderDate.onkeydown=event=>{
+ if(event.key==='Enter'||event.key===' ')openCalendar(event);
+};
+orderDate.onchange=applyOrderDate;
+$('clearDate').onclick=()=>{
+ orderDate.value='';
+ applyOrderDate();
+ orderDate.focus();
+};
+function render(){
+ updateOrderStatPeriod();
+ const q=$('search').value.trim().toLocaleLowerCase(),s=$('status').value;
+ const today=new Date(),end=new Date(today);
+ end.setHours(24,0,0,0);
+ const start=monthCount?monthStart(today,monthCount):-Infinity;
+ const selectedCategory=$('categoryFilter').value;
+ const dayStart=orderDate.value?productionDeadline(orderDate.value):null;
+ const dayEnd=new Date(dayStart??0);
+ dayEnd.setDate(dayEnd.getDate()+1);
+ const filtered=rows.filter(({orderNo,category,cells:r,timestamp})=>
+  (dayStart===null||(timestamp!==null&&timestamp>=dayStart&&timestamp<dayEnd.getTime()))&&
+  (!monthCount||(timestamp!==null&&timestamp>=start&&timestamp<end.getTime()))&&
+  (!selectedCategory||category.split('、').some(type=>type.trim()===selectedCategory))&&
+  (!s||r[0]===s)&&(!q||orderNo.toLocaleLowerCase().includes(q)||r[1].toLocaleLowerCase().includes(q))
+ );
+ renderStats(filtered);
+ const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages);
+ clearGroups();
+ let previousDay=null,group=null;
+ filtered.slice((page-1)*size,page*size).forEach(({timestamp,orderNo,category,cells:r,deadline,hourly})=>{
+  const day=timestamp===null?'无有效下单日期':dayFormat.format(timestamp);
+  if(day!==previousDay){
+   group=$('orders').createTBody();
+   const heading=group.insertRow();
+   heading.className='date-group';
+   const label=node('th',day);
+   label.scope='rowgroup';
+   label.colSpan=$('head').cells.length;
+   heading.append(label);
+   previousDay=day;
+  }
+  const tr=document.createElement('tr');
+  tr.append(node('td',orderNo||'—'),node('td',category||'—'));
+  r.forEach((v,i)=>{
+   if(i===2||i===3||i===6)return;
+   const display=i===1?r.slice(1,4).map(part=>part.trim()||'—').join('/'):
+    i===4?[r[6],v].map(n=>n===null?'—':format.format(n)).join('/'):
+    i>=4?(v===null?'—':format.format(v)):(v||'—');
+   const td=node('td',display,i>=4?'num':'');
+   if(i===0&&v){
+    const badge=node('span',v,'badge');
+    if(v.trim()==='未完成')badge.classList.add('pending');
+    else if(v.trim()==='已完成')badge.classList.add('completed');
+    td.replaceChildren(badge);
+   }
+   tr.append(td);
+  });
+  tr.append(forecastCell(r,deadline,hourly,today.getTime()));
+  group.append(tr);
+ });
+ applyColumnSettings();
+ $('notice').hidden=filtered.length>0;
+ $('notice').textContent=rows.length?'没有符合条件的订单，请调整筛选条件。':'暂无订单记录。';
+ $('count').textContent=`当前 ${filtered.length} 条 / 全部 ${rows.length} 条`;
+ $('page').textContent=`${page} / ${pages}`;$('prev').disabled=page<=1;$('next').disabled=page>=pages;
+}
+const refreshInterval=30000;
+let refreshTimer=null,loading=false,hasSnapshot=false,lastUpdated='';
+function stopTimer(){
+ clearInterval(refreshTimer);
+ refreshTimer=null;
+}
+function startTimer(){
+ stopTimer();
+ if(!document.hidden)refreshTimer=setInterval(load,refreshInterval);
+}
+function syncLabel(){
+ return '只读看板 · 每 30 秒自动刷新'+(lastUpdated?' · 最近更新 '+lastUpdated:'');
+}
+async function load(){
+ if(loading||document.hidden)return;
+ loading=true;
+ $('refresh').disabled=true;
+ $('refresh').textContent='刷新中…';
+ $('stamp').textContent=syncLabel()+' · 正在读取订单';
+ if(!hasSnapshot){
+  $('notice').hidden=false;$('notice').className='';$('notice').textContent='正在读取订单…';
+  clearGroups();clearStats();$('count').textContent='正在加载';$('page').textContent='—';
+ }
+ try{
+  if(!ready){sdk=new HTMLPageSDK();await sdk.init();ready=true}
+  const data=[];let start=0;
+  while(true){
+   const res=await sdk.listRows({tableName:'订单管理',start,limit:200});
+   const {metadata,results}=res.data;
+   if(!Array.isArray(results))throw new Error('response');
+   if(!results.length)break;
+   const cols=fields.map(n=>metadata.find(c=>c.name===n));
+   const reportColumn=metadata.find(c=>c.name==='报工入库'&&c.type==='link');
+   if(cols.some(c=>!c)||!reportColumn)throw new Error('columns');
+   const categoryColumn=metadata.find(c=>c.name==='类别');
+   if(!categoryColumn||!['下单日期','订单'].every(name=>metadata.some(c=>c.name===name)))throw new Error('columns');
+   for(const row of results){
+    const rawDate=getColumnValue(row,metadata,'下单日期');
+    const timestamp=typeof rawDate==='number'?rawDate:
+     Date.parse(String(rawDate??'').trim().replace(/^(\d{4}-\d{2}-\d{2}) /,'$1T'));
+    const reports=getColumnValue(row,metadata,'报工入库');
+    const noReports=reports==null||(Array.isArray(reports)&&reports.length===0)||
+     (typeof reports==='string'&&reports.trim()==='');
+    const cells=fields.map((n,i)=>{
+     const v=getColumnValue(row,metadata,n);
+     if(n==='已打数量')return noReports?0:reportedQuantity(v);
+     return i>=4?numberValue(v):text(v,cols[i]);
+    });
+    const orderNo=String(getColumnValue(row,metadata,'订单')??'');
+    const category=text(getColumnValue(row,metadata,'类别'),categoryColumn);
+    const deadline=productionDeadline(getColumnValue(row,metadata,'交货期'));
+    const hourly=hourlyValue(getColumnValue(row,metadata,'每小时产量'));
+    data.push({timestamp:Number.isFinite(timestamp)?timestamp:null,orderNo,category,cells,deadline,hourly});
+   }
+   start+=results.length;
+   if(!hasSnapshot)$('notice').textContent=`已读取 ${start} 条订单…`;
+  }
+  data.sort((a,b)=>{
+   if(a.timestamp===b.timestamp)return 0;
+   if(a.timestamp===null)return 1;
+   if(b.timestamp===null)return -1;
+   return b.timestamp-a.timestamp;
+  });
+  const selected=$('status').value;
+  const statuses=new Set(data.map(({cells})=>cells[0]).filter(Boolean));
+  if(selected)statuses.add(selected);
+  $('status').replaceChildren(new Option('全部状态',''));
+  [...statuses].sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(s=>$('status').add(new Option(s,s)));
+  $('status').value=selected;
+  rows=data;
+  $('notice').className='';
+  render();
+  hasSnapshot=true;
+  $('status').disabled=$('categoryFilter').disabled=$('search').disabled=$('months').disabled=false;
+  orderDate.disabled=false;
+  lastUpdated=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('stamp').textContent=syncLabel();
+ }catch(e){
+  const code=Number(e?.response?.status??e?.status);
+  const message=code===403?'页面缺少读取订单管理表的权限，请联系应用管理员在页面设置中开启读取权限。':code===400?'读取请求未被接受，请检查页面的订单管理表配置。':e?.message==='columns'?'部分展示字段不可用，请联系管理员检查字段名称与读取权限。':'无法读取订单，请检查网络连接，或点击“刷新数据”重试。';
+  if(hasSnapshot){
+   $('stamp').textContent=syncLabel()+' · 刷新失败，当前显示上次成功读取的数据。'+message;
+  }else{
+   $('stamp').textContent=syncLabel()+' · 尚未加载成功';
+   $('notice').hidden=false;
+   $('notice').className='error';
+   $('notice').textContent=message;
+   $('count').textContent='数据未加载';
+  }
+ }finally{
+  loading=false;
+  $('refresh').disabled=false;
+  $('refresh').textContent='刷新数据';
+ }
+}
+$('months').oninput=()=>{
+ const input=$('months'),raw=input.value.trim();
+ const valid=validMonthInput(raw);
+ input.setAttribute('aria-invalid',String(!valid));
+ $('monthError').hidden=valid;
+ const reason=/^[0-9]+$/.test(raw)?'月份数过大，请输入较小的整数。':'请输入非负整数，0 表示全部。';
+ $('monthError').textContent=valid?'':`${reason}当前仍显示${monthCount?'最近 '+monthCount+' 个月的':'全部时间的'}订单。`;
+ if(!valid)return;
+ monthCount=Number(raw);
+ 
+ try{
+  localStorage.setItem(monthStorageKey,String(monthCount));
+  $('monthHelp').textContent='时间范围已保存在此浏览器中。输入 0 可恢复显示全部订单。';
+ }catch{
+  $('monthHelp').textContent='筛选已生效，但浏览器未能保存此设置。刷新后可能无法恢复本次选择。';
+ }
+ page=1;
+ render();
+};
+$('refresh').onclick=load;
+$('search').oninput=$('status').onchange=$('categoryFilter').onchange=()=>{page=1;render()};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stopTimer();return}
+ startTimer();
+ load();
+});
+startTimer();
+load();
+</script>
+</body>
+</html>
