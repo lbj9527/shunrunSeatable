@@ -25,6 +25,7 @@ export default class UIManager {
     const $ = id => document.getElementById(id);
     this.el = {
       stats: $('stats'),
+      statsToggle: $('statsToggle'),
       head: $('head'),
       orders: $('orders'),
       notice: $('notice'),
@@ -173,6 +174,14 @@ export default class UIManager {
     this.scheduleStatFit();
   }
 
+  // 折叠 / 展开顶部统计卡片区域
+  setStatsCollapsed(collapsed) {
+    this.el.stats.hidden = collapsed;
+    this.el.statsToggle.setAttribute('aria-expanded', String(!collapsed));
+    this.el.statsToggle.textContent = collapsed ? '展开统计' : '收起统计';
+    if (!collapsed) this.scheduleStatFit();
+  }
+
   updateOrderStatPeriod(monthCount, orderDateValue) {
     const period = this.statPeriodEl;
     if (!period) return;
@@ -210,12 +219,26 @@ export default class UIManager {
     for (const entry of items) {
       const day = entry.timestamp === null ? '无有效下单日期' : dayFormat.format(entry.timestamp);
       if (day !== previousDay) {
-        group = table.createTBody();
-        const heading = group.insertRow();
+        const body = table.createTBody();
+        group = body;
+        const heading = body.insertRow();
         heading.className = 'date-group';
-        const label = createNode('th', day);
+        const label = createNode('th');
         label.scope = 'rowgroup';
         label.colSpan = this.columnNames.length;
+        label.title = '折叠 / 展开该日期的订单';
+
+        const toggle = createNode('button', '▾', 'group-toggle');
+        toggle.type = 'button';
+        toggle.setAttribute('aria-expanded', 'true');
+
+        label.onclick = () => {
+          const collapsed = body.classList.toggle('collapsed');
+          toggle.textContent = collapsed ? '▸' : '▾';
+          toggle.setAttribute('aria-expanded', String(!collapsed));
+        };
+
+        label.append(toggle, createNode('span', day));
         heading.append(label);
         previousDay = day;
       }
@@ -230,15 +253,15 @@ export default class UIManager {
           ? entry.cells.slice(1, 4).map(part => part.trim() || '—').join('/')
           : i === 4
             ? [entry.cells[6], v].map(n => (n === null ? '—' : formatNumber.format(n))).join('/')
-            : i >= 4
-              ? (v === null ? '—' : formatNumber.format(v))
-              : (v || '—');
+            : i === 0
+              ? entry.status
+              : i >= 4
+                ? (v === null ? '—' : formatNumber.format(v))
+                : (v || '—');
 
         const td = createNode('td', display, i >= 4 ? 'num' : '');
-        if (i === 0 && v) {
-          const badge = createNode('span', v, 'badge');
-          if (v.trim() === '未完成') badge.classList.add('pending');
-          else if (v.trim() === '已完成') badge.classList.add('completed');
+        if (i === 0) {
+          const badge = createNode('span', entry.status, 'badge ' + (entry.completed ? 'completed' : 'pending'));
           td.replaceChildren(badge);
         }
         tr.append(td);

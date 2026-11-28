@@ -9,7 +9,10 @@
 <main>
 <header>
 <div><div class="source">订单管理 / 生产概览</div><h1>注塑生产看板</h1><small id="stamp">只读看板</small></div>
+<div class="actions">
+<button id="statsToggle" type="button" aria-expanded="true" aria-controls="stats">收起统计</button>
 <button class="primary" id="refresh" disabled>刷新数据</button>
+</div>
 </header>
 <section class="stats" id="stats" aria-label="当前筛选结果的数量汇总"></section>
 <section class="panel" aria-labelledby="detail">

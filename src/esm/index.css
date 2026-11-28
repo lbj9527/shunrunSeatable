@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#212259;font:14px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:1500px;margin:auto;padding:32px clamp(16px,4vw,56px)}
-header,.section-head,.tools,footer,.pages{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.section-head,.tools,footer,.pages,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header,footer,.section-head{justify-content:space-between}
 header{border-bottom:1px solid #eee;padding-bottom:22px}
 h1{font-size:clamp(24px,3vw,34px);margin:3px 0;letter-spacing:.02em}
@@ -14,6 +14,7 @@ button:disabled{opacity:.5;cursor:default}
 button.primary{background:#ed7109;color:white;border-color:#ed7109}
 :focus-visible{outline:2px solid #1191eb;outline-offset:2px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+.stats[hidden]{display:none}
 .stat,.panel{border:1px solid #eee;border-radius:9px;background:white}
 .stat{padding:16px 20px;color:#555;min-width:0}
 .stat-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
@@ -59,13 +60,16 @@ th{font-size:13px;color:#555;background:white;white-space:nowrap}
 td{color:#333;max-width:300px;overflow-wrap:anywhere}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover{background:#f9f9f9}
-.date-group th{background:#f7f8fa;color:#212259;padding:9px 16px;font-weight:600}
+.date-group th{background:#f7f8fa;color:#212259;padding:9px 16px;font-weight:600;cursor:pointer;user-select:none}
+.group-toggle{border:0;background:none;padding:0;margin-right:6px;color:#212259;font-size:16px;line-height:1;cursor:pointer}
+tbody.collapsed>tr:not(.date-group){display:none}
 .badge{display:inline-block;border-radius:5px;background:#f4f5f6;color:#555;padding:2px 8px}
 .badge.pending{background:#bc3936;color:#fff}
 .badge.completed{background:#237749;color:#fff}
 .forecast{min-width:145px}
 .forecast small{display:block;margin-top:3px;line-height:1.4}
 .badge.on-track{background:#edf6f0;color:#246243}
+.badge.ontime{background:#fff8e1;color:#e6a700}
 .badge.behind{background:#fff0ec;color:#963e25}
 footer{border-top:1px solid #eee;color:#666;font-size:13px}
 #notice{text-align:center;padding:28px 15px;color:#666;border-top:1px solid #eee}

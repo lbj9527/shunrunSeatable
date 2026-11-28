@@ -34,7 +34,10 @@ export default class OrdersModel {
       throw new Error('columns');
     }
 
-    this.entries = rawRows.map(row => this.createEntry(row, metadata, cols, categoryColumn));
+    // 产品名称（FIELDS 索引 1）为空的行不展示
+    this.entries = rawRows
+      .map(row => this.createEntry(row, metadata, cols, categoryColumn))
+      .filter(entry => entry.cells[1].trim() !== '');
     this.sort();
   }
 
@@ -55,11 +58,18 @@ export default class OrdersModel {
       return i >= 4 ? numberValue(v) : columnText(v, cols[i]);
     });
 
+    // 订单状态仅按数量判定：已打数量 >= 计划数量 视为已完成
+    const plan = cells[4];
+    const made = cells[6];
+    const completed = plan !== null && plan >= 0 && made !== null && made >= plan;
+
     return {
       timestamp: Number.isFinite(timestamp) ? timestamp : null,
       orderNo: String(getColumnValue(row, metadata, COLUMN_NAMES.ORDER_NO) ?? ''),
       category: columnText(getColumnValue(row, metadata, COLUMN_NAMES.CATEGORY), categoryColumn),
       cells,
+      status: completed ? '已完成' : '未完成',
+      completed,
       deadline: productionDeadline(getColumnValue(row, metadata, COLUMN_NAMES.DELIVERY_DATE)),
       hourly: hourlyValue(getColumnValue(row, metadata, COLUMN_NAMES.HOURLY_OUTPUT)),
     };
@@ -82,9 +92,9 @@ export default class OrdersModel {
     return this.entries.length === 0;
   }
 
-  // 去重后的订单状态集合
+  // 去重后的订单状态集合（按数量派生）
   getStatuses() {
-    return [...new Set(this.entries.map(e => e.cells[0]).filter(Boolean))];
+    return [...new Set(this.entries.map(e => e.status).filter(Boolean))];
   }
 
   /**
@@ -95,11 +105,11 @@ export default class OrdersModel {
   filter({ search, status, category, monthStart, monthEnd, dayStart, dayEnd }) {
     const q = (search || '').trim().toLocaleLowerCase();
 
-    return this.entries.filter(({ orderNo, category: cat, cells, timestamp }) =>
+    return this.entries.filter(({ orderNo, category: cat, cells, status: entryStatus, timestamp }) =>
       (dayStart === null || (timestamp !== null && timestamp >= dayStart && timestamp < dayEnd)) &&
       (monthStart === null || (timestamp !== null && timestamp >= monthStart && timestamp < monthEnd)) &&
       (!category || cat.split('、').some(type => type.trim() === category)) &&
-      (!status || cells[0] === status) &&
+      (!status || entryStatus === status) &&
       (!q || orderNo.toLocaleLowerCase().includes(q) || (cells[1] || '').toLocaleLowerCase().includes(q))
     );
   }
@@ -108,9 +118,8 @@ export default class OrdersModel {
   computeStats(filtered) {
     const sums = CARD_SPECS.map(() => ({ orders: 0, done: 0, quantity: 0, doneQuantity: 0 }));
 
-    for (const { category, cells } of filtered) {
+    for (const { category, cells, completed } of filtered) {
       const types = category.split('、').map(t => t.trim());
-      const completed = (cells[0] || '').trim() === '已完成';
       const quantity = cells[4] ?? 0;
 
       CARD_SPECS.forEach((card, i) => {
@@ -141,13 +150,13 @@ export default class OrdersModel {
    * 按两班倒估算，每班 12 小时，产量按 11 小时折算。
    */
   forecast(entry, now) {
-    const { cells, deadline, hourly } = entry;
+    const { cells, deadline, hourly, completed } = entry;
     const plan = cells[4];
     const made = cells[6];
     const make = (label, detail, style = '', title = '') => ({ label, detail, style, title });
 
     if (made === null) return make('无法估算', '请核对已打数量');
-    if ((cells[0] || '').trim() === '已完成' || (plan !== null && plan >= 0 && made >= plan)) {
+    if (completed) {
       return make('已完成', '', 'on-track');
     }
     if (plan === null || plan < 0) return make('无法估算', '请核对计划数量');
@@ -166,9 +175,9 @@ export default class OrdersModel {
     const title = baseTitle + '；单班预计 ' + formatNumber.format(perShift) + ' 件，剩余 '
       + formatNumber.format(plan - made) + ' 件。按班内平均产量估算，不含排队时间。';
 
-    if (balanceMinutes === 0) return make('预计来得及', '刚好到截止时间', 'on-track', title);
+    if (balanceMinutes === 0) return make('预计来得及', '刚好到截止时间', 'ontime', title);
     return balanceMinutes > 0
-      ? make('预计来得及', '富余 ' + formatMinutes(balanceMinutes), 'on-track', title)
+      ? make('预计来得及', '富余 ' + formatMinutes(balanceMinutes), 'ontime', title)
       : make('预计来不及', '延期' + formatMinutes(-balanceMinutes), 'behind', title);
   }
 }

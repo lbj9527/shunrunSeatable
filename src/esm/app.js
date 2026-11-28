@@ -43,6 +43,7 @@ export default class App {
 
     el.months.oninput = () => this.onMonthsInput();
     el.refresh.onclick = () => this.load();
+    el.statsToggle.onclick = () => this.ui.setStatsCollapsed(!el.stats.hidden);
 
     const onFilterChange = () => {
       this.page = 1;
