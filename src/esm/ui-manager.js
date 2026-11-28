@@ -10,6 +10,13 @@ const createNode = (tag, text, cls) => {
 
 const dayFormat = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
 
+// 将时间戳格式化为 YYYY-MM-DD（交货日期展示）
+const isoDay = ts => {
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 /**
  * 界面层：负责所有 DOM 渲染与交互元件状态，不含业务计算。
  */
@@ -236,6 +243,8 @@ export default class UIManager {
         }
         tr.append(td);
       });
+
+      tr.append(createNode('td', entry.deadline === null ? '—' : isoDay(entry.deadline)));
 
       const forecast = forecastOf(entry, now);
       const fc = createNode('td', '', 'forecast');

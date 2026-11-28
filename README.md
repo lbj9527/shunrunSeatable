@@ -42,16 +42,20 @@
 npm install
 ```
 
-2. Add `/src/setting.js` (optional)。参考 `src/setting.template.js`：
+2. 在项目根目录创建 `setting.js`（本地开发配置，已被 `.gitignore` 忽略）：
 
 ```js
 export default {
-  server: `http://localhost:${process.env.VITE_DEV_PORT}${(process.env.PROXY_PATH || "").replace(/\/+$/, "")}/`,
+  server: "https://cloud.seatable.cn",
   appUuid: "",
-  accountToken: "",
   pageId: "", // create an html page in universal app first
+  accountToken: "",
 };
 ```
+
+- `server` / `appUuid` / `pageId` 取自目标 HTML 页面的 **HTML page development information**（`server` 需为真实服务器地址，保留完整路径）。
+- `accountToken` 取自 **Personal settings -> Profile -> Account-Token**。
+- 仅支持项目根目录 `setting.js`；请勿将其提交到仓库。
 
 3. Add `.env.local` (optional)
 

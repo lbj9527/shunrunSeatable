@@ -25,3 +25,13 @@ dist-ssr
 
 page-zip
 /src/setting.js
+# SeaTable local development (never deploy credentials)
+/setting.js
+/.env.local
+/dist/
+/page-zip/
+# OS-generated files
+._*
+__MACOSX/
+Thumbs.db
+[Dd]esktop.ini

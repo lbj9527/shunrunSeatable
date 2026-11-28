@@ -20,7 +20,7 @@ export const COLUMN_NAMES = {
 };
 
 // 表格可见列（含派生列）
-export const TABLE_COLUMNS = ['订单号', '类型', '订单状态', '产品名称', '已打数量/计划数量', '昨日产量', '未打数量', '生产预估'];
+export const TABLE_COLUMNS = ['订单号', '类型', '订单状态', '产品名称', '已打数量/计划数量', '昨日产量', '未打数量', '交货日期', '生产预估'];
 
 // 右对齐的数值列
 export const NUMERIC_COLUMNS = new Set(['已打数量/计划数量', '昨日产量', '未打数量']);
